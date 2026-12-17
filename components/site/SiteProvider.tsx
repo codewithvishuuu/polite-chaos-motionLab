@@ -12,11 +12,19 @@ import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import dynamic from "next/dynamic";
 import { Header } from "./Header";
 import { MenuOverlay } from "./MenuOverlay";
 import { Preloader } from "./Preloader";
 import { WAVE_PATH_A, WAVE_PATH_B, WaveTransition } from "./WaveTransition";
+import { InspectLayer } from "./InspectLayer";
+import { ScrollTelemetry } from "./ScrollTelemetry";
 import { SiteContext } from "./site-context";
+import { accents, shareThemeUrl, themeCss, type Accent, type RecipeId } from "@/lib/motion-recipes";
+import { playSound, type SoundName } from "@/lib/sound";
+
+const CommandPalette = dynamic(() => import("./CommandPalette").then((module) => module.CommandPalette));
+const RecipeDrawer = dynamic(() => import("./RecipeDrawer").then((module) => module.RecipeDrawer));
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -36,6 +44,11 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [showPreloader, setShowPreloader] = useState(true);
   const [introDone, setIntroDone] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accent, setAccent] = useState<Accent>("orange");
+  const [sfxEnabled, setSfxEnabled] = useState(false);
+  const [inspectMode, setInspectMode] = useState(false);
+  const [activeRecipeId, setActiveRecipeId] = useState<RecipeId | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   const lenisRef = useRef<Lenis | null>(null);
   const wavePanelRef = useRef<HTMLDivElement>(null);
@@ -44,6 +57,52 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const pathWaitersRef = useRef<Array<() => void>>([]);
   const showPreloaderRef = useRef(showPreloader);
   const menuOpenRef = useRef(menuOpen);
+
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("accent");
+    if (param && param in accents) setAccent(param as Accent);
+    try { setSfxEnabled(window.localStorage.getItem("polite-sfx") === "on"); } catch { /* Storage may be blocked. */ }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--accent", accents[accent].color);
+    document.documentElement.style.setProperty("--accent-ink", accents[accent].ink);
+  }, [accent]);
+
+  useEffect(() => {
+    document.documentElement.dataset.inspect = inspectMode ? "on" : "off";
+    return () => { delete document.documentElement.dataset.inspect; };
+  }, [inspectMode]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((open) => !open);
+      }
+      if (event.key === "Escape") { setCommandOpen(false); setActiveRecipeId(null); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const sound = useCallback((name: SoundName, combo?: number) => {
+    playSound(name, sfxEnabled, combo);
+  }, [sfxEnabled]);
+  const toggleSfx = useCallback(() => {
+    const enabled = !sfxEnabled;
+    setSfxEnabled(enabled);
+    try { window.localStorage.setItem("polite-sfx", enabled ? "on" : "off"); } catch { /* Storage may be blocked. */ }
+    if (enabled) playSound("tick", true);
+  }, [sfxEnabled]);
+  const copyLab = useCallback(async (kind: "theme" | "url") => {
+    try {
+      if (typeof navigator === "undefined" || !navigator.clipboard) return false;
+      await navigator.clipboard.writeText(kind === "theme" ? themeCss(accent) : shareThemeUrl(accent));
+      sound("chime");
+      return true;
+    } catch { return false; }
+  }, [accent, sound]);
 
   useEffect(() => {
     showPreloaderRef.current = showPreloader;
@@ -86,17 +145,17 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Lock the page while the preloader or menu is open.
+  // Lock background scrolling while an overlay owns focus.
   useEffect(() => {
     const lenis = lenisRef.current;
-    const locked = showPreloader || menuOpen;
+    const locked = showPreloader || menuOpen || commandOpen || activeRecipeId !== null;
     document.documentElement.style.overflow = locked ? "hidden" : "";
     if (locked) {
       lenis?.stop();
     } else if (!transitioningRef.current) {
       lenis?.start();
     }
-  }, [showPreloader, menuOpen]);
+  }, [showPreloader, menuOpen, commandOpen, activeRecipeId]);
 
   // A route has changed: release waiting navigations, reset scroll, refresh triggers.
   useEffect(() => {
@@ -158,6 +217,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       const panel = wavePanelRef.current;
       const path = wavePathRef.current;
       lenis?.stop();
+      sound("whoosh");
       let morph: gsap.core.Tween | null = null;
 
       try {
@@ -218,7 +278,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
         lenisRef.current?.start();
       }
     },
-    [pathname, router],
+    [pathname, router, sound],
   );
 
   const scrollToTop = useCallback(() => {
@@ -234,8 +294,13 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ introDone, menuOpen, setMenuOpen, navigate, scrollToTop }),
-    [introDone, menuOpen, navigate, scrollToTop],
+    () => ({
+      introDone, menuOpen, setMenuOpen, navigate, scrollToTop,
+      accent, setAccent, sfxEnabled, toggleSfx, sound, inspectMode, setInspectMode,
+      activeRecipeId, setActiveRecipeId, commandOpen, setCommandOpen, copyLab,
+    }),
+    [introDone, menuOpen, navigate, scrollToTop, accent, sfxEnabled, toggleSfx, sound,
+      inspectMode, activeRecipeId, commandOpen, copyLab],
   );
 
   return (
@@ -244,6 +309,10 @@ export function SiteProvider({ children }: { children: ReactNode }) {
       <WaveTransition panelRef={wavePanelRef} pathRef={wavePathRef} />
       <Header />
       <MenuOverlay />
+      <InspectLayer />
+      <ScrollTelemetry />
+      {commandOpen ? <CommandPalette /> : null}
+      {activeRecipeId ? <RecipeDrawer /> : null}
       {children}
     </SiteContext.Provider>
   );

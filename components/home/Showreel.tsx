@@ -18,6 +18,7 @@ export function Showreel() {
   const [muted, setMuted] = useState(true);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = window.setInterval(() => {
       setFrame((current) => (current + 1) % frames.length);
     }, 2200);

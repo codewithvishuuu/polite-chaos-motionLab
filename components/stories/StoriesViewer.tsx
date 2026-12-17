@@ -40,12 +40,16 @@ export function StoriesViewer() {
 
     const activeFill = fills[index];
     if (activeFill) {
-      progressTweenRef.current = gsap.to(activeFill, {
-        scaleX: 1,
-        duration: SLIDE_DURATION,
-        ease: "none",
-        onComplete: next,
-      });
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gsap.set(activeFill, { scaleX: 1 });
+      } else {
+        progressTweenRef.current = gsap.to(activeFill, {
+          scaleX: 1,
+          duration: SLIDE_DURATION,
+          ease: "none",
+          onComplete: next,
+        });
+      }
     }
 
     const activeImage = imageRefs.current[index];

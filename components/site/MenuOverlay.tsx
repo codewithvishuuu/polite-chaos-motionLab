@@ -1,13 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { navLinks } from "@/lib/data";
 import { Logo } from "./Logo";
 import { MenuButton } from "./MenuButton";
 import { TransitionLink } from "./TransitionLink";
 import { useSite } from "./site-context";
+import { LabControls } from "./LabControls";
+import { accents, type Accent } from "@/lib/motion-recipes";
 
 function MetaLeft() {
   return (
@@ -60,7 +63,8 @@ function MetaRight() {
 }
 
 export function MenuOverlay() {
-  const { menuOpen, setMenuOpen } = useSite();
+  const { menuOpen, setMenuOpen, accent, setAccent, copyLab, sound } = useSite();
+  const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -69,6 +73,11 @@ export function MenuOverlay() {
   const linkRefs = useRef<Array<HTMLDivElement | null>>([]);
   const sectionRef = useRef<HTMLDivElement>(null);
   const hasOpenedRef = useRef(false);
+  const [copied, setCopied] = useState<"url" | "theme" | null>(null);
+  const copy = async (kind: "url" | "theme") => {
+    if (await copyLab(kind)) setCopied(kind);
+    else setCopied(null);
+  };
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -85,6 +94,12 @@ export function MenuOverlay() {
     if (!panel || !inner) return;
     if (menuOpen) hasOpenedRef.current = true;
     if (!menuOpen && !hasOpenedRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.set(panel, { visibility: menuOpen ? "visible" : "hidden", clipPath: menuOpen ? "inset(0% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" });
+      gsap.set(inner, { y: 0, opacity: 1 });
+      if (menuOpen) closeRef.current?.focus({ preventScroll: true });
+      return;
+    }
 
     const ctx = gsap.context(() => {
       const links = linkRefs.current.filter(Boolean) as HTMLDivElement[];
@@ -129,18 +144,19 @@ export function MenuOverlay() {
   const activateLink = useCallback((index: number) => {
     const link = linkRefs.current[index];
     if (!link) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     linkRefs.current.forEach((other, otherIndex) => {
       if (other && otherIndex !== index) {
-        gsap.to(other.querySelector("a"), { color: "#EAEAE2", duration: 0.25, overwrite: true });
+        gsap.to(other.querySelector("a"), { color: "#EAEAE2", duration: reduce ? 0 : 0.25, overwrite: true });
       }
     });
-    gsap.to(link.querySelector("a"), { color: "#FF5A00", duration: 0.25, overwrite: true });
+    gsap.to(link.querySelector("a"), { color: getComputedStyle(document.documentElement).getPropertyValue("--accent") || "#FF5A00", duration: reduce ? 0 : 0.25, overwrite: true });
     if (window.matchMedia("(min-width: 768px)").matches && barRef.current) {
       gsap.to(barRef.current, {
         x: link.offsetLeft,
         width: link.offsetWidth,
         opacity: 1,
-        duration: 0.45,
+        duration: reduce ? 0 : 0.45,
         ease: "power3.out",
         overwrite: true,
       });
@@ -148,14 +164,16 @@ export function MenuOverlay() {
   }, []);
 
   const deactivateLinks = useCallback(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     linkRefs.current.forEach((link) => {
-      if (link) gsap.to(link.querySelector("a"), { color: "#EAEAE2", duration: 0.3, overwrite: true });
+      if (link) gsap.to(link.querySelector("a"), { color: "#EAEAE2", duration: reduce ? 0 : 0.3, overwrite: true });
     });
-    if (barRef.current) gsap.to(barRef.current, { opacity: 0, duration: 0.25, overwrite: true });
+    if (barRef.current) gsap.to(barRef.current, { opacity: 0, duration: reduce ? 0 : 0.25, overwrite: true });
   }, []);
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!window.matchMedia("(min-width: 768px)").matches) return;
     const track = trackRef.current;
     if (!track) return;
@@ -170,7 +188,7 @@ export function MenuOverlay() {
 
   function handlePointerLeave() {
     if (trackRef.current) {
-      gsap.to(trackRef.current, { x: 0, duration: 0.9, ease: "power3.out", overwrite: "auto" });
+      gsap.to(trackRef.current, { x: 0, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 0.9, ease: "power3.out", overwrite: "auto" });
     }
     deactivateLinks();
   }
@@ -236,14 +254,26 @@ export function MenuOverlay() {
             <MetaRight />
           </div>
 
-          <div
-            className="grid gap-1.5 text-center font-mono text-[9px] uppercase leading-[1.6] tracking-[0.1em] text-bone/70 md:hidden"
+            <div
+              className="grid gap-1.5 text-center font-mono text-[9px] uppercase leading-[1.6] tracking-[0.1em] text-bone/70 md:hidden"
             data-menu-reveal
           >
             <MetaLeft />
             <MetaRight />
+            </div>
           </div>
-        </div>
+
+          <div data-menu-reveal className="mt-4 flex flex-wrap items-center justify-center gap-2 font-mono text-[9px] uppercase tracking-[0.12em] text-bone/70 md:mt-2">
+            <div className="mb-1 flex w-full justify-center sm:hidden"><LabControls mobile /></div>
+            {pathname === "/stories" ? <div className="mb-1 hidden w-full justify-center sm:flex"><LabControls mobile /></div> : null}
+            {(Object.keys(accents) as Accent[]).map((name) => (
+              <button key={name} type="button" aria-label={`Set ${name} accent`} aria-pressed={accent === name} onClick={() => { setAccent(name); sound("tick"); }} className={`min-h-9 rounded-full border px-3 transition-colors ${accent === name ? "border-[var(--accent)] text-[var(--accent)]" : "border-bone/20 hover:border-bone/70"}`}>
+                {name}
+              </button>
+            ))}
+            <button type="button" onClick={() => void copy("url")} className="min-h-9 rounded-full border border-bone/20 px-3 hover:border-bone/70">{copied === "url" ? "LINK COPIED!" : "COPY THEME URL"}</button>
+            <button type="button" onClick={() => void copy("theme")} className="min-h-9 rounded-full border border-bone/20 px-3 hover:border-bone/70">{copied === "theme" ? "CSS COPIED!" : "COPY :ROOT CSS"}</button>
+          </div>
 
         <div
           ref={sectionRef}

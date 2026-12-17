@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { ProjectGallery } from "@/components/project/ProjectGallery";
+import { ProjectLabCard } from "@/components/project/ProjectLabCard";
 import { Footer } from "@/components/site/Footer";
 import { Reveal } from "@/components/site/Reveal";
 import { TransitionLink } from "@/components/site/TransitionLink";
@@ -91,6 +92,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               ))}
             </dl>
           </Reveal>
+          <ProjectLabCard />
         </section>
 
         <section aria-label={`${project.metaTitle} gallery`} className="mt-20 md:mt-28">

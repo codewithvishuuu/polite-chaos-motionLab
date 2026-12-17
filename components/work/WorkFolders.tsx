@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight } from "lucide-react";
 import { TransitionLink } from "@/components/site/TransitionLink";
+import { useSite } from "@/components/site/site-context";
 import { projects } from "@/lib/data";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -13,6 +14,7 @@ gsap.registerPlugin(ScrollTrigger);
 const folderColors = ["#D8C8AA", "#D1BE9C", "#DCCDB2", "#CDB893", "#D9C6A4", "#D4C09B"];
 
 export function WorkFolders() {
+  const { sound } = useSite();
   const rootRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
 
@@ -63,7 +65,7 @@ export function WorkFolders() {
               ["--folder-bg" as string]: folderColors[index],
               ["--folder-fg" as string]: "#141211",
             }}
-            onMouseEnter={() => setActive(index)}
+            onMouseEnter={() => { setActive(index); sound("tick"); }}
             onMouseLeave={() => setActive((current) => (current === index ? null : current))}
             onFocus={() => setActive(index)}
             onBlur={(event) => handleBlur(event, index)}

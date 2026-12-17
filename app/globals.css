@@ -3,7 +3,7 @@
 @theme inline {
   --color-bone: #eaeae2;
   --color-ink: #141211;
-  --color-orange: #ff5a00;
+  --color-orange: var(--accent, #ff5a00);
   --color-royal: #2434c8;
   --color-muted: #7a7872;
   --color-mist: #dcdcd4;
@@ -17,8 +17,27 @@
   --bone: #eaeae2;
   --ink: #141211;
   --orange: #ff5a00;
+  --accent: #ff5a00;
+  --accent-ink: #eaeae2;
   --royal: #2434c8;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-inspect="on"] [data-lab-target] {
+  position: relative;
+  outline: 1px dashed var(--accent);
+  outline-offset: -6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-inspect-tag] {
+    animation: blueprint-in 180ms ease-out both;
+  }
+}
+
+@keyframes blueprint-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 * {
@@ -64,12 +83,12 @@ body::after {
 }
 
 ::selection {
-  background: var(--orange);
+  background: var(--accent);
   color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--orange);
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
 
@@ -402,8 +421,8 @@ img {
 }
 
 .folder.is-active .folder-arrow {
-  border-color: var(--orange);
-  background: var(--orange);
+  border-color: var(--accent);
+  background: var(--accent);
   color: var(--ink);
   transform: translate(4px, -4px) rotate(45deg);
 }

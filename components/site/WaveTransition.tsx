@@ -50,7 +50,7 @@ export function WaveTransition({ panelRef, pathRef }: WaveTransitionProps) {
           preserveAspectRatio="none"
           focusable="false"
         >
-          <path ref={pathRef} fill="#FF5A00" d={WAVE_PATH_A} />
+          <path ref={pathRef} fill="var(--accent, #FF5A00)" d={WAVE_PATH_A} />
         </svg>
       </div>
     </div>

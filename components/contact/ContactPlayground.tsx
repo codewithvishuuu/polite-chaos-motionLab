@@ -2,18 +2,37 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { ArrowUpRight, Check } from "lucide-react";
 import { contactObjects } from "@/lib/data";
+import { useSite } from "@/components/site/site-context";
+const GravityField = dynamic(() => import("./GravityField").then((module) => module.GravityField));
 
 const EMAIL = "studio@politechaos.com";
 
 export function ContactPlayground() {
+  const { sound } = useSite();
   const rootRef = useRef<HTMLElement>(null);
   const stickerRef = useRef<HTMLDivElement>(null);
   const copyTimerRef = useRef<number | null>(null);
   const [objectIndex, setObjectIndex] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [gravity, setGravity] = useState(false);
+
+  useEffect(() => {
+    const sequence = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+    let cursor = 0;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === sequence[cursor].toLowerCase()) cursor++;
+      else cursor = event.key === sequence[0] ? 1 : 0;
+      if (cursor === sequence.length) { setGravity(true); cursor = 0; }
+    };
+    const onGravity = () => setGravity(true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("polite-gravity", onGravity);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("polite-gravity", onGravity); };
+  }, []);
 
   useEffect(() => {
     const id = window.setTimeout(() => undefined, 0);
@@ -44,7 +63,7 @@ export function ContactPlayground() {
   // DVD-screensaver style motion. Bounce on any wall swaps the object.
   useEffect(() => {
     const el = stickerRef.current;
-    if (!el) return;
+    if (!el || gravity) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let viewportW = window.innerWidth;
@@ -108,6 +127,7 @@ export function ContactPlayground() {
 
       if (bounced) {
         setObjectIndex((current) => (current + 1) % contactObjects.length);
+        sound("pop");
       }
 
       raf = window.requestAnimationFrame(tick);
@@ -119,7 +139,7 @@ export function ContactPlayground() {
       window.cancelAnimationFrame(raf);
       window.removeEventListener("resize", handleResize);
     };
-  }, []);
+  }, [gravity, sound]);
 
   async function copyEmail() {
     try {
@@ -139,10 +159,11 @@ export function ContactPlayground() {
         aria-labelledby="contact-title"
         className="relative h-[100dvh] min-h-[600px] w-full overflow-hidden bg-bone"
       >
+        {gravity ? <GravityField /> : null}
         <div
           ref={stickerRef}
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 z-20 will-change-transform"
+          className={`pointer-events-none absolute left-0 top-0 z-20 will-change-transform ${gravity ? "invisible" : ""}`}
           style={{ transform: "translate3d(-999px, -999px, 0)" }}
         >
           <div
@@ -246,7 +267,7 @@ export function ContactPlayground() {
             </div>
           </div>
 
-          <footer className="contact-reveal mt-4 flex items-center justify-center gap-6 font-mono text-[10px] uppercase tracking-[0.18em] text-ink/70 sm:mt-6 sm:gap-10">
+          <footer className="contact-reveal relative z-50 mt-4 flex flex-wrap items-center justify-center gap-4 font-mono text-[10px] uppercase tracking-[0.18em] text-ink/70 sm:mt-6 sm:gap-10">
             <a
               href="https://www.instagram.com/"
               target="_blank"
@@ -271,6 +292,10 @@ export function ContactPlayground() {
             >
               TWITTER
             </a>
+            <button type="button" aria-pressed={gravity} onClick={() => setGravity((active) => !active)}
+              className="min-h-11 rounded-full border border-ink/25 px-3 transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]">
+              {gravity ? "RESET BOUNCE" : "DROP GRAVITY"}
+            </button>
           </footer>
         </div>
       </section>

@@ -1,7 +1,20 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Asterisk } from "lucide-react";
 import { Reveal } from "@/components/site/Reveal";
+const Arcade = dynamic(() => import("./Arcade").then((module) => module.Arcade), {
+  loading: () => <p className="font-mono text-[10px] text-bone/60">OPENING THE ARCADE…</p>,
+});
 
 export function SecretDepartment() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const launch = () => setOpen(true);
+    window.addEventListener("polite-arcade-open", launch);
+    return () => window.removeEventListener("polite-arcade-open", launch);
+  }, []);
   return (
     <section aria-labelledby="secret-department-title" className="bg-bone px-3 pb-3 md:px-5 md:pb-5">
       <div className="mx-auto max-w-[1600px]">
@@ -30,6 +43,7 @@ export function SecretDepartment() {
               </div>
 
               <div className="space-y-5 text-[15px] leading-[1.7] text-bone/75 md:text-[17px] lg:pb-2">
+                {open ? <><button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-full border border-bone/30 px-4 font-mono text-[10px] text-bone">← BACK TO THE STUDIO</button><Arcade /></> : <>
                 <p>
                   We like to think we build order out of chaos, but it’s usually the other way around.
                   We make the mess first, then find the shape hiding inside it.
@@ -38,6 +52,8 @@ export function SecretDepartment() {
                   If something feels too polished, we probably broke it on purpose and rebuilt it
                   slightly wrong, just enough to feel human.
                 </p>
+                <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-full border border-bone/30 px-5 font-mono text-[10px] font-bold tracking-[0.12em] text-bone transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]">ENTER ARCADE →</button>
+                </>}
               </div>
             </div>
           </div>
