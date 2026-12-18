@@ -82,7 +82,7 @@ export function Hero() {
         </p>
 
         <div className="hero-fade mt-8 md:mt-10">
-          <CircleCta href="/studio" label="VISIT THE STUDIO" size="lg" />
+          <CircleCta href="/studio" label="OPEN CREATIVE STUDIO" size="lg" />
         </div>
       </div>
     </section>

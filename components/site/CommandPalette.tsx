@@ -33,7 +33,9 @@ export function CommandPalette() {
   }, [commandOpen]);
 
   const entries = useMemo(() => [
-    ...navLinks.map((link) => ({ group: "JUMP TO PAGE", label: link.label === "WORK" ? "Work Archive" : link.label, run: () => void navigate(link.href) })),
+    ...navLinks.map((link) => ({ group: "JUMP TO PAGE", label: link.label === "WORK" ? "Work Archive" : link.label === "STUDIO" ? "Creative Studio" : link.label, run: () => void navigate(link.href) })),
+    { group: "STUDIO ACTIONS", label: "Open Creative Studio Editor", run: () => void navigate("/studio") },
+    { group: "STUDIO ACTIONS", label: "Open Studio Inspiration Vault", run: () => void navigate("/work") },
     ...projects.map((project) => ({ group: "JUMP TO PAGE", label: project.title, run: () => void navigate(`/work/${project.slug}`) })),
     ...recipes.map((recipe) => ({ group: "INSPECT MOTION RECIPE", label: recipe.title, run: () => setActiveRecipeId(recipe.id as RecipeId) })),
     { group: "LAB ACTIONS", label: inspectMode ? "Disable Inspect Mode" : "Enable Inspect Mode", run: () => setInspectMode(!inspectMode) },

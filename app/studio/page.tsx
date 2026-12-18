@@ -1,24 +1,16 @@
 import type { Metadata } from "next";
-import { DisciplinesMarquee } from "@/components/studio/DisciplinesMarquee";
-import { MindsAtWork } from "@/components/studio/MindsAtWork";
-import { StudioHero } from "@/components/studio/StudioHero";
-import { Footer } from "@/components/site/Footer";
+import { StudioEditor } from "@/components/studio/StudioEditor";
 
 export const metadata: Metadata = {
-  title: "Studio",
+  title: "Creative Studio",
   description:
-    "We are Polite. We are Chaos. Meet the five minds shaping digital worlds through motion, color, and story at our Oslo studio.",
+    "Generate art, remix editorial templates, edit copy on the canvas, and export print-ready PNGs in the Polite Chaos Creative Studio.",
 };
 
 export default function StudioPage() {
   return (
-    <>
-      <main id="main-content" className="bg-bone">
-        <StudioHero />
-        <MindsAtWork />
-        <DisciplinesMarquee />
-      </main>
-      <Footer />
-    </>
+    <main id="main-content" className="min-h-[100dvh] bg-bone px-4 pb-24 pt-28 sm:px-6 md:px-8 md:pt-32">
+      <StudioEditor />
+    </main>
   );
 }
