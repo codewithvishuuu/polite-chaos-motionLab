@@ -1,32 +1,53 @@
 import { NextResponse } from "next/server";
 
 const TIMEOUT_MS = 45000;
-const MAX_PROMPT = 1200;
+const MAX_PROMPT = 1600;
 
-function errorResponse(code: string, message: string, status: number, retryable: boolean, attempts = 1) {
-  return NextResponse.json(
-    { error: { code, message, retryable, attempts } },
-    { status },
-  );
+class UpstreamError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly retryAfter?: number,
+  ) {
+    super(message);
+    this.name = "UpstreamError";
+  }
+}
+
+function errorResponse(
+  code: string,
+  message: string,
+  status: number,
+  retryable: boolean,
+  attempts = 1,
+  retryAfter?: number,
+) {
+  const error: { code: string; message: string; retryable: boolean; attempts: number; retryAfter?: number } = {
+    code,
+    message,
+    retryable,
+    attempts,
+  };
+  if (retryAfter) error.retryAfter = retryAfter;
+  return NextResponse.json({ error }, { status });
 }
 
 function clampDimension(value: unknown, fallback: number) {
   const num = typeof value === "number" && Number.isFinite(value) ? value : fallback;
-  const clamped = Math.max(512, Math.min(1536, Math.round(num / 8) * 8));
-  return clamped;
+  return Math.max(512, Math.min(1536, Math.round(num / 8) * 8));
 }
 
 async function toDataUrl(response: Response) {
   const contentType = response.headers.get("content-type") || "image/jpeg";
-  if (!contentType.startsWith("image/")) {
-    throw new Error(`Unexpected content type: ${contentType}`);
+  if (!contentType.toLowerCase().startsWith("image/")) {
+    throw new UpstreamError(`Unexpected content type: ${contentType}`, 502);
   }
   const buffer = Buffer.from(await response.arrayBuffer());
-  if (buffer.byteLength < 512) throw new Error("Empty image response");
+  if (buffer.byteLength < 512) throw new UpstreamError("Empty image response", 502);
   return `data:${contentType};base64,${buffer.toString("base64")}`;
 }
 
-async function generateWithHuggingFace(prompt: string, signal: AbortSignal) {
+async function generateWithHuggingFace(prompt: string) {
   const token = process.env.HF_API_TOKEN;
   if (!token) return null;
   try {
@@ -39,7 +60,7 @@ async function generateWithHuggingFace(prompt: string, signal: AbortSignal) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ inputs: prompt, options: { wait_for_model: true } }),
-        signal,
+        signal: AbortSignal.timeout(30000),
         cache: "no-store",
       },
     );
@@ -64,15 +85,28 @@ async function generateWithPollinations(
   });
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;
+    let retryAfter: number | undefined;
     try {
       const body = (await response.json()) as { error?: { message?: string } };
-      if (body.error?.message) detail = body.error.message.split(".")[0].slice(0, 120);
+      const message = body.error?.message;
+      if (message) {
+        detail = message.replace(/\s+/g, " ").trim().slice(0, 160);
+        const match = message.match(/retry after\s+(\d+)\s*s/i);
+        if (match) retryAfter = Number(match[1]);
+      }
     } catch {
       // Keep the status code when the upstream body is not JSON.
     }
-    throw new Error(detail);
+    throw new UpstreamError(detail, response.status, retryAfter);
   }
   return toDataUrl(response);
+}
+
+function isBusyError(error: unknown) {
+  if (error instanceof UpstreamError) {
+    if (error.status === 402 || error.status === 429) return true;
+  }
+  return error instanceof Error && /limit|rate|busy|too many/i.test(error.message);
 }
 
 export async function POST(request: Request) {
@@ -101,12 +135,12 @@ export async function POST(request: Request) {
       : Math.floor(Math.random() * 1000000);
 
   const started = Date.now();
-  const hf = await generateWithHuggingFace(prompt, AbortSignal.timeout(30000));
+  const hf = await generateWithHuggingFace(prompt);
   if (hf) {
     return NextResponse.json({ image: hf, provider: "huggingface", prompt, elapsedMs: Date.now() - started });
   }
 
-  let lastError = "Generation failed";
+  let lastError: unknown = new Error("Generation failed");
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const image = await generateWithPollinations(prompt, width, height, seed, attempt);
@@ -118,14 +152,26 @@ export async function POST(request: Request) {
         attempts: attempt + 1,
       });
     } catch (error) {
-      lastError = error instanceof Error ? error.message : "Generation failed";
+      lastError = error;
+      if (isBusyError(error)) {
+        const retryAfter = (error instanceof UpstreamError && error.retryAfter) || 45;
+        return errorResponse(
+          "RATE_LIMITED",
+          `The free image engine is cooling down (1 image every ${retryAfter}s). Wait about ${retryAfter}s and retry, or add HF_API_TOKEN for a second provider.`,
+          429,
+          true,
+          attempt + 1,
+          retryAfter,
+        );
+      }
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 700));
     }
   }
 
+  const reason = lastError instanceof Error ? lastError.message : "generation failed";
   return errorResponse(
     "GENERATION_FAILED",
-    `Image generation did not finish (${lastError}). Wait a moment and retry, or adjust the prompt.`,
+    `Image generation did not finish (${reason}). Wait a moment and retry, or adjust the prompt.`,
     502,
     true,
     2,

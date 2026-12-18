@@ -7,7 +7,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight } from "lucide-react";
 import { TransitionLink } from "@/components/site/TransitionLink";
 import { useSite } from "@/components/site/site-context";
+import { UseStyleButton } from "@/components/studio/UseStyleButton";
 import { projects } from "@/lib/data";
+import { isStyleEngineId, styleEngineById } from "@/lib/studio-presets";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -56,6 +58,8 @@ export function WorkFolders() {
     <div ref={rootRef} className="folders relative mx-auto max-w-[1600px] px-3 pb-24 sm:px-5 md:px-8 md:pb-36 md:pt-20">
       {projects.map((project, index) => {
         const isActive = active === index;
+        const styleId = isStyleEngineId(project.slug) ? project.slug : "citychild";
+        const styleEngine = styleEngineById(styleId);
         return (
           <div
             key={project.slug}
@@ -70,56 +74,62 @@ export function WorkFolders() {
             onFocus={() => setActive(index)}
             onBlur={(event) => handleBlur(event, index)}
           >
+            <div aria-hidden="true" className="folder-peeks">
+              {project.previews.map((preview, previewIndex) => (
+                <div key={`${project.slug}-peek-${previewIndex}`} className={`peek peek-${previewIndex}`}>
+                  <Image
+                    src={preview}
+                    alt=""
+                    fill
+                    sizes="(max-width: 1024px) 150px, 200px"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="folder-body">
+              <div className="folder-ear">
+                <span className="font-bold text-orange">0{index + 1}</span>
+                <span className="hidden sm:inline">/ {project.slug.replace(/-/g, " ")}</span>
+              </div>
+
+              <div className="folder-content">
+                <h2 className="folder-title">{project.folderTitle}</h2>
+
+                <div className="folder-meta">
+                  <div className="text-right font-mono text-[10px] uppercase leading-[1.6] tracking-[0.14em] opacity-65">
+                    <p>{project.category}</p>
+                    <p>{project.year} — OSLO</p>
+                  </div>
+                  <span className="folder-arrow" aria-hidden="true">
+                    <ArrowUpRight size={19} strokeWidth={1.8} />
+                  </span>
+                </div>
+              </div>
+
+              <div aria-hidden="true" className="folder-mobile-thumb">
+                <Image
+                  src={project.previews[0]}
+                  alt=""
+                  fill
+                  sizes="80px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+
+            <UseStyleButton
+              styleId={styleId}
+              prompt={styleEngine.starterPrompt}
+              className="folder-style-cta"
+            />
+
             <TransitionLink
               href={`/work/${project.slug}`}
               aria-label={`Open ${project.title} project`}
               className="folder-link"
-            >
-              <div aria-hidden="true" className="folder-peeks">
-                {project.previews.map((preview, previewIndex) => (
-                  <div key={`${project.slug}-peek-${previewIndex}`} className={`peek peek-${previewIndex}`}>
-                    <Image
-                      src={preview}
-                      alt=""
-                      fill
-                      sizes="(max-width: 1024px) 150px, 200px"
-                      className="object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="folder-body">
-                <div className="folder-ear">
-                  <span className="font-bold text-orange">0{index + 1}</span>
-                  <span className="hidden sm:inline">/ {project.slug.replace(/-/g, " ")}</span>
-                </div>
-
-                <div className="folder-content">
-                  <h2 className="folder-title">{project.folderTitle}</h2>
-
-                  <div className="folder-meta">
-                    <div className="text-right font-mono text-[10px] uppercase leading-[1.6] tracking-[0.14em] opacity-65">
-                      <p>{project.category}</p>
-                      <p>{project.year} — OSLO</p>
-                    </div>
-                    <span className="folder-arrow" aria-hidden="true">
-                      <ArrowUpRight size={19} strokeWidth={1.8} />
-                    </span>
-                  </div>
-                </div>
-
-                <div aria-hidden="true" className="folder-mobile-thumb">
-                  <Image
-                    src={project.previews[0]}
-                    alt=""
-                    fill
-                    sizes="80px"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-            </TransitionLink>
+            />
           </div>
         );
       })}

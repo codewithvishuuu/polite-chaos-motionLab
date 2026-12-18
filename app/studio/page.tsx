@@ -4,7 +4,7 @@ import { StudioEditor } from "@/components/studio/StudioEditor";
 export const metadata: Metadata = {
   title: "Creative Studio",
   description:
-    "Generate art, remix editorial templates, edit copy on the canvas, and export print-ready PNGs in the Polite Chaos Creative Studio.",
+    "Generate high-detail character artwork with six featured-work style engines, match a reference, refine the prompt, and export HD PNGs in the Polite Chaos Creative Studio.",
 };
 
 export default function StudioPage() {

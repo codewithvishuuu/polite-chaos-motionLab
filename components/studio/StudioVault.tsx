@@ -2,129 +2,169 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { StudioCanvas } from "./StudioCanvas";
 import { useSite } from "@/components/site/site-context";
 import {
-  STUDIO_REMIX_KEY,
-  builtInSamples,
-  vaultFilters,
+  STUDIO_INTENT_KEY,
+  featuredReferenceSamples,
+  styleEngineById,
 } from "@/lib/studio-presets";
-import type { SampleCategory, StudioSample } from "@/lib/studio-types";
+import type { ReferenceSample, StudioIntent } from "@/lib/studio-types";
 
-type Filter = "ALL" | SampleCategory;
+type VaultSource = "loading" | "live" | "fallback";
+
+const sourceLabels: Record<VaultSource, string> = {
+  loading: "CURATING LIVE REFERENCES",
+  live: "LIVE ANIME REFERENCE FEED",
+  fallback: "FEATURED FALLBACK SET",
+};
+
+const sourceBadges: Record<ReferenceSample["source"], string> = {
+  anilist: "ANILIST",
+  jikan: "JIKAN",
+  waifu: "WAIFU.IM",
+  nekos: "NEKOS.BEST",
+  featured: "FEATURED",
+};
 
 export function StudioVault() {
   const { navigate, sound } = useSite();
-  const [samples, setSamples] = useState<StudioSample[]>(builtInSamples);
-  const [filter, setFilter] = useState<Filter>("ALL");
-  const [source, setSource] = useState<"built-in" | "live" | "mixed" | "fallback">("built-in");
+  const [samples, setSamples] = useState<ReferenceSample[]>(featuredReferenceSamples);
+  const [source, setSource] = useState<VaultSource>("loading");
+  const [failedIds, setFailedIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     let alive = true;
     fetch("/api/samples")
       .then((response) => (response.ok ? response.json() : null))
       .then(
-        (json: { samples?: StudioSample[]; source?: "live" | "mixed" | "fallback" } | null) => {
-          if (!alive || !json) return;
-          if (Array.isArray(json.samples) && json.samples.length) {
+        (json: { samples?: ReferenceSample[]; source?: "live" | "fallback" } | null) => {
+          if (!alive) return;
+          if (json && Array.isArray(json.samples) && json.samples.length) {
             setSamples(json.samples);
-            setSource(json.source ?? "fallback");
+            setSource(json.source === "live" ? "live" : "fallback");
+          } else {
+            setSamples(featuredReferenceSamples);
+            setSource("fallback");
           }
         },
       )
       .catch(() => {
-        if (alive) setSource("fallback");
+        if (!alive) return;
+        setSamples(featuredReferenceSamples);
+        setSource("fallback");
       });
     return () => {
       alive = false;
     };
   }, []);
 
-  const filtered = useMemo(
-    () => (filter === "ALL" ? samples : samples.filter((sample) => sample.category === filter)),
-    [samples, filter],
-  );
+  const visibleSamples = useMemo(() => {
+    const healthy = samples.filter((sample) => !failedIds.has(sample.id));
+    if (healthy.length) return healthy;
+    return featuredReferenceSamples.filter((sample) => !failedIds.has(sample.id));
+  }, [samples, failedIds]);
 
-  function remix(sample: StudioSample) {
-    try {
-      window.localStorage.setItem(STUDIO_REMIX_KEY, JSON.stringify(sample));
-      sound("tick");
-      void navigate("/studio?remix=1");
-    } catch {
-      void navigate("/studio");
-    }
+  function markBroken(id: string) {
+    setFailedIds((current) => {
+      if (current.has(id)) return current;
+      const next = new Set(current);
+      next.add(id);
+      return next;
+    });
   }
 
-  const sourceLabel =
-    source === "live"
-      ? "LIVE FEED"
-      : source === "mixed"
-        ? "LIVE + BUILT-IN"
-        : "BUILT-IN SET";
+  function openStudio(intent: StudioIntent, query: string) {
+    try {
+      window.localStorage.setItem(STUDIO_INTENT_KEY, JSON.stringify(intent));
+    } catch {
+      // Navigation still works without storage, just without the prefill.
+    }
+    sound("tick");
+    void navigate(`/studio?intent=${query}`);
+  }
+
+  function useAsReference(sample: ReferenceSample) {
+    openStudio({ referenceImageUrl: sample.imageUrl, source: "reference" }, "reference");
+  }
+
+  function remixPrompt(sample: ReferenceSample) {
+    openStudio({ prompt: sample.prompt, styleId: sample.styleId, source: "remix" }, "remix");
+  }
 
   return (
     <section
-      aria-label="Studio inspiration vault"
-      className="mx-auto max-w-[1600px] px-4 pb-16 sm:px-6 md:px-8"
+      aria-label="Anime reference vault"
+      className="mx-auto max-w-[1600px] px-4 pb-24 sm:px-6 md:px-8 md:pb-28"
     >
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter studio samples">
-          {vaultFilters.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={filter === item}
-              onClick={() => setFilter(item)}
-              className={`min-h-10 rounded-full border px-4 font-mono text-[10px] font-bold uppercase tracking-[0.14em] transition-colors ${
-                filter === item
-                  ? "border-ink bg-ink text-bone"
-                  : "border-ink/25 bg-bone text-ink hover:border-[var(--accent)] hover:text-[var(--accent)]"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-t border-ink/15 pt-5">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            (REFERENCE VAULT / SFW ANIME &amp; ILLUSTRATION)
+          </p>
+          <h2 className="display mt-3 text-[clamp(2.6rem,6.5vw,5.8rem)] leading-[0.85]">
+            REFERENCE VAULT
+          </h2>
         </div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          {filtered.length} SAMPLES / {sourceLabel}
-        </p>
+        <div className="flex flex-col items-start gap-1 pb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:items-end">
+          <p>
+            {visibleSamples.length} REFERENCES / {sourceLabels[source]}
+          </p>
+          <p className="text-right">HIGH-RES ONLY / SFW</p>
+        </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {filtered.map((sample) => (
-          <article
-            key={sample.id}
-            className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-ink/15 bg-mist/35 transition-colors hover:border-ink/40"
-          >
-            <div className="relative p-3">
-              <StudioCanvas
-                project={sample}
-                format="post"
-                editable={false}
-                maxWidth={420}
-                label={`${sample.title} sample artwork`}
-              />
-              <span className="absolute left-5 top-5 rounded-full border border-ink/10 bg-bone/95 px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-ink shadow-sm">
-                {sample.category}
-              </span>
-            </div>
-            <div className="flex flex-1 flex-col gap-1.5 px-4 pb-4">
-              <h2 className="display text-2xl leading-none">{sample.title}</h2>
-              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-muted">
-                {sample.subtitle}
-              </p>
-              <p className="line-clamp-2 text-xs leading-relaxed text-ink/65">{sample.prompt}</p>
-              <button
-                type="button"
-                onClick={() => remix(sample)}
-                className="mt-3 inline-flex min-h-11 items-center justify-between gap-2 rounded-full border border-ink/25 px-4 font-mono text-[10px] font-bold uppercase tracking-[0.14em] transition-colors hover:border-[var(--accent)] hover:bg-ink hover:text-bone"
-              >
-                REMIX IN STUDIO
-                <ArrowUpRight aria-hidden="true" size={14} />
-              </button>
-            </div>
-          </article>
-        ))}
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {visibleSamples.map((sample) => {
+          const engine = styleEngineById(sample.styleId);
+          return (
+            <article
+              key={sample.id}
+              data-testid="reference-card"
+              data-source={sample.source}
+              className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-ink/15 bg-mist/30 transition-colors hover:border-ink/40"
+            >
+              <div className="relative aspect-[4/5] overflow-hidden bg-ink/5">
+                <img
+                  src={sample.imageUrl}
+                  alt={`${sample.title} reference artwork`}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => markBroken(sample.id)}
+                  className="h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]"
+                />
+                <span className="absolute left-3 top-3 rounded-full border border-ink/10 bg-bone/95 px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-ink shadow-sm">
+                  {sourceBadges[sample.source]}
+                </span>
+                <span className="absolute bottom-3 right-3 rounded-full bg-ink/70 px-2.5 py-1 font-mono text-[8px] font-bold uppercase tracking-[0.12em] text-bone backdrop-blur-sm">
+                  {engine.name} STYLE
+                </span>
+              </div>
+              <div className="flex flex-1 flex-col px-4 pb-4 pt-3.5">
+                <h3 className="display line-clamp-2 text-[1.45rem] leading-[0.95]">{sample.title}</h3>
+                <p className="mt-1.5 truncate font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+                  {sample.subtitle}
+                </p>
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink/65">{sample.prompt}</p>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => useAsReference(sample)}
+                    className="inline-flex min-h-10 items-center justify-center rounded-full border border-ink/25 px-3 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-ink transition-colors hover:border-[var(--accent)] hover:bg-ink hover:text-bone"
+                  >
+                    USE AS REFERENCE
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => remixPrompt(sample)}
+                    className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full bg-ink px-3 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-bone transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                  >
+                    REMIX PROMPT <ArrowUpRight aria-hidden="true" size={12} />
+                  </button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

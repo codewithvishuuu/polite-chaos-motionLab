@@ -1,73 +1,66 @@
-export type StudioTemplate = "anime" | "gaming" | "3d-poster" | "manga" | "event-pass";
+export type StyleEngineId =
+  | "citychild"
+  | "chrome-saint"
+  | "gunmetal-dream"
+  | "stoneface"
+  | "amber-cloak"
+  | "paper-blade";
 
-export type PaletteId = "paper-orange" | "charcoal-violet" | "cream-cobalt" | "obsidian-mint";
+export type AspectRatioId = "4:5" | "1:1" | "9:16" | "16:9";
 
-export type ReferenceMode = "canvas-base" | "style-hint";
-
-export type MangaLayout = "2-panel" | "3-panel";
-
-export type ExportFormat = "post" | "story" | "wallpaper" | "ticket" | "card";
-
-export type SampleCategory = "ANIME" | "GAMING" | "3D ART" | "MANGA" | "EVENT";
-
-export type StudioStats = {
-  power: number;
-  speed: number;
-  strategy: number;
-  rarity: number;
-};
-
-export type EventMeta = {
-  date: string;
-  time: string;
-  venue: string;
-  serial: string;
-};
-
-export type StudioEffects = {
-  grain: number;
-  vignette: number;
-  speedLines: boolean;
-  holoFoil: boolean;
-  tilt3d: boolean;
-};
-
-export type StudioProject = {
-  id: string;
-  template: StudioTemplate;
-  title: string;
-  subtitle: string;
-  badge: string;
-  imageUrl: string;
-  referenceImageUrl: string;
-  referenceMode: ReferenceMode;
-  paletteId: PaletteId;
-  prompt: string;
-  stats: StudioStats;
-  mangaLayout: MangaLayout;
-  speechBubbleText: string;
-  captionText: string;
-  eventMeta: EventMeta;
-  effects: StudioEffects;
-  exportFormat: ExportFormat;
-};
-
-export type StudioSample = StudioProject & {
-  category: SampleCategory;
-};
-
-export type Palette = {
-  id: PaletteId;
+export type StyleEngine = {
+  id: StyleEngineId;
   name: string;
-  bg: string;
-  ink: string;
-  accent: string;
-  accentAlt: string;
-  muted: string;
-  accentInk: string;
+  styleLabel: string;
+  image: string;
+  imageAlt: string;
+  starterPrompt: string;
+  styleSuffix: string;
+};
+
+export type AspectRatio = {
+  id: AspectRatioId;
+  label: string;
+  width: number;
+  height: number;
 };
 
 export type PromptChip = {
   label: string;
   text: string;
+};
+
+export type ReferenceSample = {
+  id: string;
+  title: string;
+  subtitle: string;
+  imageUrl: string;
+  styleId: StyleEngineId;
+  prompt: string;
+  source: "anilist" | "jikan" | "waifu" | "nekos" | "featured";
+};
+
+export type Variation = {
+  id: string;
+  imageUrl: string;
+  prompt: string;
+  styleId: StyleEngineId;
+  aspect: AspectRatioId;
+  createdAt: number;
+  source: "style" | "generated";
+};
+
+export type StudioDraft = {
+  styleId: StyleEngineId;
+  aspect: AspectRatioId;
+  prompt: string;
+  referenceImageUrl: string;
+  activeVariationId: string;
+};
+
+export type StudioIntent = {
+  styleId?: StyleEngineId;
+  prompt?: string;
+  referenceImageUrl?: string;
+  source?: "reference" | "remix" | "style";
 };

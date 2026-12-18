@@ -7,7 +7,9 @@ import { ProjectLabCard } from "@/components/project/ProjectLabCard";
 import { Footer } from "@/components/site/Footer";
 import { Reveal } from "@/components/site/Reveal";
 import { TransitionLink } from "@/components/site/TransitionLink";
+import { UseStyleButton } from "@/components/studio/UseStyleButton";
 import { projects } from "@/lib/projects";
+import { isStyleEngineId, styleEngineById } from "@/lib/studio-presets";
 
 type ProjectPageProps = {
   params: Promise<{ slug: string }>;
@@ -35,6 +37,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const next = projects[(index + 1) % projects.length];
   const accentStart = project.statement.lastIndexOf(project.accent);
   const statementLead = project.statement.slice(0, accentStart);
+  const styleId = isStyleEngineId(project.slug) ? project.slug : "citychild";
+  const styleEngine = styleEngineById(styleId);
 
   return (
     <>
@@ -64,6 +68,13 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               <span>FIG. 01 — {project.tagline.toUpperCase()}</span>
               <span>OSLO / {project.year}</span>
             </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3 px-4 md:mt-7 md:justify-end md:px-8">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              STYLE ENGINE / {styleEngine.name} — {styleEngine.styleLabel.toUpperCase()}
+            </span>
+            <UseStyleButton styleId={styleId} prompt={styleEngine.starterPrompt} />
           </div>
         </section>
 

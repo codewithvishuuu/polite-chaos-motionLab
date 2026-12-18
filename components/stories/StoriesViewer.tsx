@@ -169,14 +169,8 @@ export function StoriesViewer() {
           >
             {story.headline}
           </h1>
-          <div className="pointer-events-auto mt-6 flex flex-wrap items-center gap-4 md:mt-8">
+          <div className="pointer-events-auto mt-6 w-fit md:mt-8">
             <CircleCta href="/work" label="EXPLORE WORK" tone="dark" />
-            <a
-              href="/stories?mode=studio"
-              className="inline-flex min-h-10 items-center justify-center rounded-full border border-bone/30 px-4 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-bone transition-colors hover:border-orange hover:bg-orange hover:text-ink"
-            >
-              PREVIEW STUDIO STORY ↗
-            </a>
           </div>
         </div>
       </div>
