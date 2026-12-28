@@ -7,8 +7,9 @@
 [![TypeScript 5.9.3](https://img.shields.io/badge/TypeScript-5.9.3-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS 4.3.5](https://img.shields.io/badge/Tailwind_CSS-4.3.5-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![GSAP 3.15.1](https://img.shields.io/badge/GSAP-3.15.1-88CE02?style=flat-square&logo=greensock&logoColor=white)](https://gsap.com)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-polite--chaos--motionlab.vercel.app-FF5A00?style=flat-square&logo=vercel&logoColor=white)](https://polite-chaos-motionlab.vercel.app)
 
-**Live Demo:** _Production URL will be added after the first Vercel deployment._
+**Live Demo:** [https://polite-chaos-motionlab.vercel.app](https://polite-chaos-motionlab.vercel.app)
 
 ## Preview
 
