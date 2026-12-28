@@ -13,13 +13,14 @@
 
 ## Preview
 
-| Home Hero | Work Archive |
-| --- | --- |
-| ![POLITE CHAOS home hero with oversized editorial typography](./docs/screenshots/hero-desktop.png) | ![POLITE CHAOS work archive with stacked manila folders and floating previews](./docs/screenshots/featured-work.png) |
-| **Case Study — Citychild** | **Motion Lab — Recipe Drawer** |
-| ![Citychild case study page with full-bleed character artwork](./docs/screenshots/case-study.png) | ![Organic Wave motion recipe drawer with live preview, easing graph, and code tabs](./docs/screenshots/motion-lab.png) |
-| **Stories Viewer** | **Mobile View** |
-| ![Full-screen Stories viewer with segmented progress bars](./docs/screenshots/stories.png) | <img src="./docs/screenshots/mobile-view.png" width="260" alt="POLITE CHAOS mobile home view" /> |
+### Home Hero
+![POLITE CHAOS — Home Hero](./docs/screenshots/hero-desktop.png)
+
+### Case Study — Citychild
+![POLITE CHAOS — Case Study Citychild](./docs/screenshots/case-study.png)
+
+### Motion Lab — Recipe Drawer
+![POLITE CHAOS — Motion Lab Recipe Drawer](./docs/screenshots/motion-lab.png)
 
 ## Overview
 
