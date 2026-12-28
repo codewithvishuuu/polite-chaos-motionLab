@@ -31,14 +31,46 @@ const geistMono = localFont({
   fallback: ["Courier New", "monospace"],
 });
 
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
+const siteDescription =
+  "Polite Chaos is a creative studio shaping digital worlds through motion, color, and story. We build visuals, stories, and systems for people who like their creativity a little unpredictable.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
-    default: "POLITE CHAOS — Creative Studio",
-    template: "%s — Polite Chaos",
+    default: "POLITE CHAOS - Motion & Design Studio",
+    template: "%s - Polite Chaos",
   },
-  description:
-    "Polite Chaos is a creative studio shaping digital worlds through motion, color, and story. We build visuals, stories, and systems for people who like their creativity a little unpredictable.",
+  description: siteDescription,
   applicationName: "Polite Chaos",
+  openGraph: {
+    type: "website",
+    siteName: "Polite Chaos",
+    title: "POLITE CHAOS - Motion & Design Studio",
+    description: siteDescription,
+    url: "/",
+    images: [
+      {
+        url: "/featured-work/work-1.jpg",
+        width: 2400,
+        height: 1350,
+        alt: "POLITE CHAOS featured work — Citychild",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "POLITE CHAOS - Motion & Design Studio",
+    description: siteDescription,
+    images: ["/featured-work/work-1.jpg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export const viewport: Viewport = {

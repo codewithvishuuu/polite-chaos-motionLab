@@ -9,7 +9,7 @@ import { Testimonials } from "@/components/home/Testimonials";
 import { Footer } from "@/components/site/Footer";
 
 export const metadata: Metadata = {
-  title: "Polite Chaos — Creative Studio",
+  title: "Polite Chaos — Motion & Design Studio",
   description:
     "Crafting digital worlds with a bit of mischief. Motion, character, and brand worlds from Polite Chaos, Oslo.",
 };
